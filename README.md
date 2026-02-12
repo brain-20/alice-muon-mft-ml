@@ -4,8 +4,7 @@ Machine-learning pipeline for **Muon–MFT candidate selection** in ALICE Run 3 
 This repo mirrors the thesis workflow: build candidate groups from AO2D, score candidates with multiple ML models,
 combine them with stacking, then make **one group-wise decision per Muon** and evaluate in physics bins.
 
-> **Dataset not included (proprietary).**  
-> ALICE collaborators can locate the anchored production via AliMonitor / Monalisa (requires GRID certificate + permissions):  
+> **Dataset not included (proprietary).** > ALICE collaborators can locate the anchored production via AliMonitor / Monalisa (requires GRID certificate + permissions):  
 > https://alimonitor.cern.ch/catalogue/index.jsp?path=%2Falice%2Fsim%2F2024%2FLHC24l6%2F0%2F528531#/alice/sim/2024/LHC24l6/0/528531
 
 ---
@@ -24,8 +23,8 @@ Anchored `AO2D.root` files are retrieved from ALICE productions, then processed 
 The macro:
 
 - assembles **candidate groups** (for each Muon anchor, store N candidate MFT tracks)
-- computes **features** \(x \in \mathbb{R}^d\) (track parameters, uncertainties, and optional pairwise \(\Delta\) features)
-- assigns a **binary label** \(y \in \{0,1\}\) from MC truth (1 = correct match)
+- computes **features** $x \in \mathbb{R}^d$ (track parameters, uncertainties, and optional pairwise $\Delta$ features)
+- assigns a **binary label** $y \in \{0,1\}$ from MC truth (1 = correct match)
 
 The output is a plain text / tabular dataset used for training and evaluation in Python.
 
@@ -34,7 +33,7 @@ The output is a plain text / tabular dataset used for training and evaluation in
 ### 2) Candidate groups (what “5 candidates” means)
 
 For each Muon anchor track we keep a small, fixed number of candidate MFT matches (e.g. **5** in the pp5 dataset),
-typically ranked by the baseline matching observable \(\chi^2_{\mathrm{MUON\text{-}MFT}}\).
+typically ranked by the baseline matching observable $\chi^2_{\mathrm{MUON\text{-}MFT}}$.
 ML scores the candidates, but the final decision is **one match (or none)** per Muon group.
 
 ![Five candidates per Muon](docs/figures/five_candidates.png)
@@ -48,13 +47,14 @@ Each Muon–MFT candidate row is scored by **level‑0 base models**:
 - Feed‑forward neural network (MLP)
 - STAR‑GNN (graph model described below)
 
-These produce per-candidate probabilities \(p^{(k)}(x)\). They are concatenated into a score vector
-\(\mathbf{p}(x) = (p^{(1)}, p^{(2)}, p^{(3)}, p^{(4)})\).
+These produce per-candidate probabilities $p^{(k)}(x)$. They are concatenated into a score vector:
+$\mathbf{p}(x) = (p^{(1)}, p^{(2)}, p^{(3)}, p^{(4)})$.
 
-A **level‑1 meta model** (logistic regression) then produces the final probability
-\[
-\hat p(x) = \sigma\!\left(b + \mathbf{w}^{\mathsf{T}}\mathbf{p}(x)\right).
-\]
+A **level‑1 meta model** (logistic regression) then produces the final probability:
+
+$$
+\hat{p}(x) = \sigma \left(b + \mathbf{w}^{\mathsf{T}}\mathbf{p}(x)\right)
+$$
 
 To avoid leakage, the meta model is trained using **out‑of‑fold (OOF)** base predictions computed with `GroupKFold`
 at the Muon-group level.
@@ -80,24 +80,24 @@ This allows message passing so each candidate’s score can depend on the whole 
 Model outputs are per-candidate scores, but reconstruction needs one decision per Muon group:
 
 1. within each group, select the candidate with **maximum** probability (top‑1)
-2. accept it only if the max score exceeds a tuned threshold \(t\)
+2. accept it only if the max score exceeds a tuned threshold $t$
 3. otherwise reject the group (no match selected)
 
 ---
 
 ## Metrics (group-wise, reported vs pT)
 
-All metrics are computed **per Muon group** and reported in \(p_T\) bins.
+All metrics are computed **per Muon group** and reported in $p_T$ bins.
 
 Let a group be **pairable** if it contains at least one true candidate (`Match=1` exists).
 Let a group be **reconstructed** if the decision rule selects any candidate.
 
 We report:
 
-- **Pairing purity**: \(N_{\mathrm{true}} / N_{\mathrm{reco}}\)
-- **Pairing efficiency**: \(N_{\mathrm{reco\ pairable}} / N_{\mathrm{pairable}}\)
-- **True efficiency**: \(N_{\mathrm{true\ pairable}} / N_{\mathrm{pairable}}\)
-- **Fake efficiency**: \(N_{\mathrm{fake\ pairable}} / N_{\mathrm{pairable}}\)
+- **Pairing purity**: $N_{\mathrm{true}} / N_{\mathrm{reco}}$
+- **Pairing efficiency**: $N_{\mathrm{reco\ pairable}} / N_{\mathrm{pairable}}$
+- **True efficiency**: $N_{\mathrm{true\ pairable}} / N_{\mathrm{pairable}}$
+- **Fake efficiency**: $N_{\mathrm{fake\ pairable}} / N_{\mathrm{pairable}}$
 
 Statistical uncertainties are estimated with binomial errors in each bin using the appropriate denominator.
 
