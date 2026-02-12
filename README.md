@@ -1,32 +1,43 @@
 # alice-muon-mft-ml
 
 Machine-learning pipeline for **Muon–MFT candidate selection** in ALICE Run 3 anchored MC.
-This repo mirrors the MSc thesis by S.Barday workflow: build candidate groups from AO2D, score candidates with multiple ML models,
-combine them with stacking, then make **one group-wise decision per Muon** and evaluate in physics bins.
 
-> **Dataset not included (proprietary).** > ALICE collaborators can locate the anchored production via AliMonitor / Monalisa (requires GRID certificate + permissions):  
-> [https://alimonitor.cern.ch/catalogue/index.jsp?path=%2Falice%2Fsim%2F2024%2FLHC24l6%2F0%2F528531#/alice/sim/2024/LHC24l6/0/528531](https://alimonitor.cern.ch/catalogue/index.jsp?path=%2Falice%2Fsim%2F2024%2FLHC24l6%2F0%2F528531#/alice/sim) or find datasets here:https://its.cern.ch/jira/browse/O2-5833?jql=project%20in%20(%2227119%22%2C%20%2227135%22)%20AND%20text%20~%20%22candidates%22 with the tag FwdMatching.nCandidates=5 for having 5 candidates for pp and the equivalent FwdMatching.nCandidates=20 for pbpb.
+This repository mirrors the **Python ML stage** of the MSc thesis workflow: it loads a tabular dataset of Muon–MFT
+candidates, scores candidates using multiple ML models, combines them with stacking, then makes **one group-wise decision per Muon**
+and evaluates performance in physics-motivated kinematic bins.
+
+> **Dataset not included (proprietary).**  
+> This repo does **not** perform AO2D download or AO2D→text conversion. It assumes you already have an exported tabular dataset
+> (e.g. `AO2D_pp5_ORIG.txt`) produced upstream from AO2D using a dedicated C++ ROOT macro in the ALICE software environment.
+>
+> **Where ALICE collaborators can find the input productions:**  
+> - AliMonitor / Monalisa catalogue (requires GRID certificate + permissions):  
+>   https://alimonitor.cern.ch/catalogue/index.jsp?path=%2Falice%2Fsim%2F2024%2FLHC24l6%2F0%2F528531#/alice/sim/2024/LHC24l6/0/528531
+> - Related internal tracking / bookkeeping discussion (example Jira link you provided):  
+>   https://its.cern.ch/jira/browse/O2-5833?jql=project%20in%20(%2227119%22%2C%20%2227135%22)%20AND%20text%20~%20%22candidates%22  
+>   (Look for tags such as `FwdMatching.nCandidates=5` for pp5, and `FwdMatching.nCandidates=20` for Pb–Pb 20-candidate samples.)
 
 ---
 
 ## Method (how everything fits together)
 
-The pipeline has three pieces:
+The overall thesis workflow has three conceptual stages. **This repository covers Stage 2 and Stage 3**, starting from the exported
+text dataset.
 
-1. **Data acquisition + preprocessing** (Grid AO2D → offline ROOT macro → lightweight text dataset)
-2. **Candidate scoring** with several ML models (tabular + graph)
-3. **Group-wise decision + evaluation** (top‑1 selection per Muon + kinematic binning)
+1. **Upstream data preparation (outside this repo)**: Grid AO2D → offline ROOT macro → lightweight text dataset  
+2. **Candidate scoring (this repo)**: multiple ML models (tabular + graph) score each candidate  
+3. **Group-wise decision + evaluation (this repo)**: top-1 selection per Muon + kinematic binning and metrics
 
-### 1) Data acquisition & preprocessing (AO2D → tabular dataset)
+### 1) Upstream data preparation (context, outside this repo)
 
-Anchored `AO2D.root` files are retrieved from ALICE productions, then processed offline with a dedicated C++ ROOT macro.
-The macro:
+Anchored `AO2D.root` files are retrieved from ALICE productions and processed offline with a dedicated C++ ROOT macro.
+That macro typically:
 
-- assembles **candidate groups** (for each Muon anchor, store N candidate MFT tracks)
+- assembles **candidate groups** (for each Muon anchor, store $N$ candidate MFT tracks)
 - computes **features** $x \in \mathbb{R}^d$ (track parameters, uncertainties, and optional pairwise $\Delta$ features)
-- assigns a **binary label** $y \in \{0,1\}$ from MC truth (1 = correct match)
+- assigns a **binary label** $y \in \{0,1\}$ from MC truth (1 = correct match candidate)
 
-The output is a plain text / tabular dataset used for training and evaluation in Python.
+The output is a plain text / tabular dataset used by the Python ML code in this repository.
 
 ![Data acquisition pipeline](docs/figures/data_acq_pipeline.png)
 
@@ -34,39 +45,40 @@ The output is a plain text / tabular dataset used for training and evaluation in
 
 For each Muon anchor track we keep a small, fixed number of candidate MFT matches (e.g. **5** in the pp5 dataset),
 typically ranked by the baseline matching observable $\chi^2_{\mathrm{MUON\text{-}MFT}}$.
-ML scores the candidates, but the final decision is **one match (or none)** per Muon group.
+
+ML scores candidates, but the final decision is **one match (or none)** per Muon group.
 
 ![Five candidates per Muon](docs/figures/five_candidates.png)
 
-### 3) Candidate scoring with stacked ML
+### 3) Candidate scoring with stacked ML (this repo)
 
-Each Muon–MFT candidate row is scored by **level‑0 base models**:
+Each Muon–MFT candidate row is scored by **level-0 base models**:
 
-- XGBoost
-- LightGBM
-- Feed‑forward neural network (MLP)
-- STAR‑GNN (graph model described below)
+- XGBoost  
+- LightGBM  
+- Feed-forward neural network (MLP)  
+- STAR-GNN (graph model described below)
 
 These produce per-candidate probabilities $p^{(k)}(x)$. They are concatenated into a score vector:
 $\mathbf{p}(x) = (p^{(1)}, p^{(2)}, p^{(3)}, p^{(4)})$.
 
-A **level‑1 meta model** (logistic regression) then produces the final probability:
+A **level-1 meta model** (logistic regression) then produces the final probability:
 
 $$
-\hat{p}(x) = \sigma \left(b + \mathbf{w}^{\mathsf{T}}\mathbf{p}(x)\right)
+\hat{p}(x) = \sigma \left(b + \mathbf{w}^{\mathsf{T}}\mathbf{p}(x)\right).
 $$
 
-To avoid leakage, the meta model is trained using **out‑of‑fold (OOF)** base predictions computed with `GroupKFold`
+To avoid leakage, the meta model is trained using **out-of-fold (OOF)** base predictions computed with `GroupKFold`
 at the Muon-group level.
 
 ![Stacking pipeline](docs/figures/stacking_pipeline.png)
 
-### 4) STAR‑GNN (graph view of a candidate group)
+### 4) STAR-GNN (graph view of a candidate group)
 
 A candidate group is represented as a **star graph**:
 
-- center node: the Muon anchor
-- leaf nodes: MFT candidates in that group
+- center node: the Muon anchor  
+- leaf nodes: MFT candidates in that group  
 - edges: anchor ↔ candidate (plus self-loops)
 
 This allows message passing so each candidate’s score can depend on the whole group context.
@@ -75,21 +87,21 @@ This allows message passing so each candidate’s score can depend on the whole 
 
 ---
 
-## Group-wise decision rule (top‑1 + threshold)
+## Group-wise decision rule (top-1 + threshold)
 
 Model outputs are per-candidate scores, but reconstruction needs one decision per Muon group:
 
-1. within each group, select the candidate with **maximum** probability (top‑1)
-2. accept it only if the max score exceeds a tuned threshold $t$
+1. within each group, select the candidate with **maximum** probability (top-1)  
+2. accept it only if the max score exceeds a tuned threshold $t$  
 3. otherwise reject the group (no match selected)
 
 ---
 
-## Metrics (group-wise, reported vs pT)
+## Metrics (group-wise, reported vs $p_T$)
 
 All metrics are computed **per Muon group** and reported in $p_T$ bins.
 
-Let a group be **pairable** if it contains at least one true candidate (`Match=1` exists).
+Let a group be **pairable** if it contains at least one true candidate (`Match=1` exists).  
 Let a group be **reconstructed** if the decision rule selects any candidate.
 
 We report:
@@ -105,7 +117,7 @@ Statistical uncertainties are estimated with binomial errors in each bin using t
 
 ## Dataset format (example)
 
-The expected input is a whitespace‑separated table with a header row. Each row corresponds to **one Muon–MFT candidate pair**.
+The expected input is a whitespace-separated table with a header row. Each row corresponds to **one Muon–MFT candidate pair**.
 
 Minimal example (illustrative values):
 
