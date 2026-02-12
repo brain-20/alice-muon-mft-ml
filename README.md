@@ -5,7 +5,7 @@ This repo mirrors the MSc thesis by S.Barday workflow: build candidate groups fr
 combine them with stacking, then make **one group-wise decision per Muon** and evaluate in physics bins.
 
 > **Dataset not included (proprietary).** > ALICE collaborators can locate the anchored production via AliMonitor / Monalisa (requires GRID certificate + permissions):  
-> https://alimonitor.cern.ch/catalogue/index.jsp?path=%2Falice%2Fsim%2F2024%2FLHC24l6%2F0%2F528531#/alice/sim/2024/LHC24l6/0/528531
+> [https://alimonitor.cern.ch/catalogue/index.jsp?path=%2Falice%2Fsim%2F2024%2FLHC24l6%2F0%2F528531#/alice/sim/2024/LHC24l6/0/528531](https://alimonitor.cern.ch/catalogue/index.jsp?path=%2Falice%2Fsim%2F2024%2FLHC24l6%2F0%2F528531#/alice/sim)
 
 ---
 
