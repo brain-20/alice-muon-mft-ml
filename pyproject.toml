@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "muon-mft-ml"
+version = "0.1.0"
+description = "Muon–MFT candidate selection ML pipeline (stacking + STAR-GNN)"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+packages = ["muon_mft_ml"]

@@ -1,0 +1,79 @@
+run_name: pp5_orig_run
+
+data:
+  path: AO2D_pp5_ORIG.txt     # update this to your local file path
+  sep: "\s+"
+  test_size: 0.30
+  seed: 1337
+  eta_window:
+    eta_min: -3.6
+    eta_max: -2.45
+
+features:
+  use_covariances: true
+  use_pairwise_delta: [false, true]   # run both pipelines (noΔ and +Δ)
+  covariance_cols:
+    - MCH_SigmaX
+    - MCH_SigmaY
+    - MCH_SigmaPhi
+    - MCH_SigmaTgl
+    - MCH_Sigma1Pt
+    - MFT_SigmaY
+    - MFT_SigmaZ
+    - MFT_SigmaSnp
+    - MFT_SigmaTgl
+    - MFT_Sigma1Pt
+
+selection:
+  chi2_cut: 40.0
+  threshold_grid_points: 201
+
+binning:
+  pt_min: 0.0
+  pt_max: 10.0
+  pt_bin_width: 0.25
+
+models:
+  oof_folds: 5
+
+  xgb:
+    n_estimators: 6000
+    learning_rate: 0.005
+    max_depth: 6
+    subsample: 0.8
+    colsample_bytree: 0.8
+    tree_method: hist
+    eval_metric: logloss
+
+  lgb:
+    n_estimators: 6000
+    learning_rate: 0.005
+    max_depth: -1
+    subsample: 0.8
+    colsample_bytree: 0.8
+
+  mlp:
+    epochs_oof: 20
+    epochs_full: 40
+    batch_size: 8192
+    lr: 0.003
+    hidden: 128
+    depth: 3
+    dropout: 0.10
+
+  star_gnn:
+    enabled: true
+    epochs_oof: 8
+    epochs_full: 12
+    lr: 0.002
+    hidden: 64
+    dropout: 0.10
+    batch_graphs: 4096
+    max_train_groups_oof: null
+    max_train_groups_full: null
+    max_test_groups: null
+
+output:
+  root_dir: outputs
+  save_plots: true
+  plot_format: png
