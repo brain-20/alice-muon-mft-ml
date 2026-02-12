@@ -2,13 +2,14 @@
 
 Machine-learning pipeline for **Muon–MFT candidate selection** in ALICE Run 3 anchored MC.
 
-This repository mirrors the **Python ML stage** of the MSc thesis workflow: it loads a tabular dataset of Muon–MFT
-candidates, scores candidates using multiple ML models, combines them with stacking, then makes **one group-wise decision per Muon**
-and evaluates performance in physics-motivated kinematic bins.
+This repository contains the **Python ML stage** used in the MSc thesis workflow: it loads a lightweight tabular dataset of
+Muon–MFT candidates, scores candidates using multiple ML models, combines them with stacking, then makes **one group-wise decision
+per Muon** and evaluates performance in physics-motivated kinematic bins.
 
 > **Dataset not included (proprietary).**  
-> This repo does **not** perform AO2D download or AO2D→text conversion. It assumes you already have an exported tabular dataset
-> (e.g. `AO2D_pp5_ORIG.txt`) produced upstream from AO2D using a dedicated C++ ROOT macro in the ALICE software environment.
+> This repo does **not** download AO2Ds from the Grid and does **not** perform AO2D→text conversion.  
+> It assumes you already have an exported tabular dataset (e.g. `AO2D_pp5_ORIG.txt`) created from AO2D using a dedicated
+> C++ ROOT macro in the ALICE environment.
 >
 > **Where ALICE collaborators can find the input productions:**  
 > - AliMonitor / Monalisa catalogue (requires GRID certificate + permissions):  
@@ -21,14 +22,14 @@ and evaluates performance in physics-motivated kinematic bins.
 
 ## Method (how everything fits together)
 
-The overall thesis workflow has three conceptual stages. **This repository covers Stage 2 and Stage 3**, starting from the exported
-text dataset.
+The full thesis workflow can be thought of as three stages. **This repository covers Stage 2 and Stage 3**, starting from the
+exported text dataset.
 
-1. **Upstream data preparation (outside this repo)**: Grid AO2D → offline ROOT macro → lightweight text dataset  
-2. **Candidate scoring (this repo)**: multiple ML models (tabular + graph) score each candidate  
+1. **AO2D production and export to a tabular dataset** (handled in ALICE software / ROOT macro; not included here)
+2. **Candidate scoring (this repo)**: multiple ML models (tabular + graph) score each candidate
 3. **Group-wise decision + evaluation (this repo)**: top-1 selection per Muon + kinematic binning and metrics
 
-### 1) Upstream data preparation (context, outside this repo)
+### 1) AO2D → tabular dataset (context, not included in this repo)
 
 Anchored `AO2D.root` files are retrieved from ALICE productions and processed offline with a dedicated C++ ROOT macro.
 That macro typically:
