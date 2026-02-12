@@ -1,7 +1,7 @@
 # alice-muon-mft-ml
 
 Machine-learning pipeline for **Muon–MFT candidate selection** in ALICE Run 3 anchored MC.
-This repo mirrors the thesis workflow: build candidate groups from AO2D, score candidates with multiple ML models,
+This repo mirrors the MSc thesis by S.Barday workflow: build candidate groups from AO2D, score candidates with multiple ML models,
 combine them with stacking, then make **one group-wise decision per Muon** and evaluate in physics bins.
 
 > **Dataset not included (proprietary).** > ALICE collaborators can locate the anchored production via AliMonitor / Monalisa (requires GRID certificate + permissions):  
