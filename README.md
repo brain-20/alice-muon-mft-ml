@@ -166,6 +166,3 @@ outputs/         created at runtime (ignored by git)
 
 ---
 
-## License
-
-MIT (see `LICENSE`).
