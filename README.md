@@ -14,9 +14,7 @@ per Muon** and evaluates performance in physics-motivated kinematic bins.
 > **Where ALICE collaborators can find the input productions:**  
 > - AliMonitor / Monalisa catalogue (requires GRID certificate + permissions):  
 >   https://alimonitor.cern.ch/catalogue/index.jsp?path=%2Falice%2Fsim%2F2024%2FLHC24l6%2F0%2F528531#/alice/sim/2024/LHC24l6/0/528531
-> - Related internal tracking / bookkeeping discussion (example Jira link you provided):  
->   https://its.cern.ch/jira/browse/O2-5833?jql=project%20in%20(%2227119%22%2C%20%2227135%22)%20AND%20text%20~%20%22candidates%22  
->   (Look for tags such as `FwdMatching.nCandidates=5` for pp5, and `FwdMatching.nCandidates=20` for Pb–Pb 20-candidate samples.)
+> - Look for tags such as `FwdMatching.nCandidates=5` for pp5, and `FwdMatching.nCandidates=20` for Pb–Pb 20-candidate samples.
 
 ---
 
